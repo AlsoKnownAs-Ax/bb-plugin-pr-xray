@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReviewGet } from "../shared/contract";
 import type { Hunk, PendingComment, PrDetails, PrFile, ReviewGroup, ReviewThread } from "../shared/schema";
-import { canKeepDraft, displayGroups, draftInDiff, filePatch, filesNotShown, firstChangedLine, hunkFileContext, hunkFileDiff, hunkRange, lineInHunks, sideLines, threadVisibleIn } from "./diff-utils";
+import { canKeepDraft, displayGroups, draftInDiff, filePatch, filesNotShown, firstChangedLine, hunkFileContext, hunkFileDiff, hunkHeading, hunkRange, lineInHunks, sideLines, threadVisibleIn } from "./diff-utils";
 
 function hunk(header: string, body: string[]): Hunk {
   return { id: "h1", path: "a.ts", header, patch: [header, ...body].join("\n"), fingerprint: "f1" } as unknown as Hunk;
@@ -105,6 +105,11 @@ describe("where a pending comment shows", () => {
 describe("hunk line helpers", () => {
   it("reads the ranges from the header", () => {
     expect(hunkRange(sample)).toEqual({ oldStart: 10, oldEnd: 12, newStart: 10, newEnd: 13 });
+  });
+
+  it("reads the enclosing function from the header", () => {
+    expect(hunkHeading(sample)).toBe("");
+    expect(hunkHeading(hunk("@@ -10,3 +10,4 @@ export function foo(a: number) {", [" keep"]))).toBe("export function foo(a: number) {");
   });
 
   it("checks line membership per side", () => {

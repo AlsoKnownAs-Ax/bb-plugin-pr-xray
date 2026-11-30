@@ -23,6 +23,11 @@ export function hunkRange(hunk: Hunk): HunkRange {
   return { oldStart, oldEnd: oldStart + oldCount - 1, newStart, newEnd: newStart + newCount - 1 };
 }
 
+/** The enclosing function or class git puts after the range (`@@ -1 +1 @@ function foo() {`), or "" when there is none. */
+export function hunkHeading(hunk: Hunk): string {
+  return hunk.header.replace(/^@@ [^@]*@@ ?/u, "").trim();
+}
+
 /** A git patch for one file containing only the given hunks. */
 export function filePatch(file: PrFile, hunks: Hunk[]): string {
   const oldPath = file.previousPath ?? file.path;

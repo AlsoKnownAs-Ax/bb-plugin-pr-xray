@@ -26,7 +26,7 @@ import { FixCommentsButton } from "./FixCommentsButton";
 import { FileTree } from "./FileTree";
 import { buildGroupsOfPath, topmostPath, viewedPaths } from "./file-tree";
 import { prRefKey } from "../shared/pr-ref";
-import { canKeepDraft, draftInDiff, filesNotShown, firstChangedLine, hunkFileDiff, hunkRange, sideLines, threadVisibleIn } from "./diff-utils";
+import { canKeepDraft, draftInDiff, filesNotShown, firstChangedLine, hunkFileDiff, hunkHeading, hunkRange, sideLines, threadVisibleIn } from "./diff-utils";
 import { errorMessage, type ReviewGet, type Rpc } from "./useReview";
 
 export type ViewMode = "unified" | "split";
@@ -1024,6 +1024,8 @@ export function HunkDiff({
     [data.pending.length, hunk, onAskChat, pr.ref, pr.viewer, rpc, setDraft, storedByGithubId],
   );
 
+  const heading = hunkHeading(hunk);
+
   return (
     <div
       id={`hunk-${hunk.id}`}
@@ -1031,6 +1033,12 @@ export function HunkDiff({
       className={cn("relative scroll-mt-12 border-b border-dashed border-border last:border-b-0", active && "ring-1 ring-inset ring-ring")}
       style={{ "--diffs-font-size": "12px", "--diffs-line-height": "18px", ...SOFT_CHANGE_BG } as React.CSSProperties}
     >
+      {heading ? (
+        // Like GitHub: name the function the hunk sits in when its signature is outside the hunk.
+        <div title={heading} className="select-none truncate px-3 py-1 font-mono text-[12px] leading-[18px] text-muted-foreground/70">
+          {heading}
+        </div>
+      ) : null}
       <FileDiff<AnnotationItem[]>
         fileDiff={fileDiff}
         options={options}
