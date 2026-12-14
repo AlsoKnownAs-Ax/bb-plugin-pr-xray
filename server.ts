@@ -5,6 +5,7 @@ import { z } from "zod";
 import { rpcContract } from "./shared/contract";
 import { parsePrRef, prRefKey, prRefToSubPath, REVIEW_PANEL_PATH } from "./shared/pr-ref";
 import { threadsToFix } from "./shared/fix-scope";
+import { SETTING_COPY } from "./shared/settings";
 import type { FixScope, PrDetails, PrRef, ReviewThread } from "./shared/schema";
 import { agentTools, REVIEW_TOOL } from "./server/agent-tools";
 import { createAnalysis, findTicketUrl } from "./server/analysis";
@@ -25,24 +26,23 @@ export default async function plugin(bb: BbPluginApi) {
   const settings = bb.settings.define({
     githubToken: {
       type: "string",
-      label: "GitHub token",
-      description:
-        "Fine-grained token with Pull requests: read & write and Contents: read. Leave empty to use your gh login.",
+      ...SETTING_COPY.githubToken,
       secret: true,
     },
     notionProjectProperty: {
       type: "string",
-      label: "Notion parent project property",
-      description: "Relation property on the ticket page that links to its parent project.",
+      ...SETTING_COPY.notionProjectProperty,
       default: "Project",
     },
     ticketUrlPattern: {
       type: "string",
-      label: "Ticket URL pattern",
-      description: "Regular expression that finds the ticket link in the PR description.",
+      ...SETTING_COPY.ticketUrlPattern,
       default: "https://(?:www\\.|app\\.)?notion\\.(?:so|com)/[^\\s)\\]>]+",
     },
   });
+
+  // Keeps an open settings page current when a setting changes elsewhere, such as `bb plugin config`.
+  settings.onChange(() => bb.realtime.publish("settings-changed", {}));
 
   const store = createStore(bb);
   const github = createGithub(async () => (await settings.get()).githubToken as string | undefined);
@@ -50,6 +50,10 @@ export default async function plugin(bb: BbPluginApi) {
   const skipTrustPrompts = async () => {
     const stored = await bb.storage.kv.get(SKIP_TRUST_PROMPTS_KEY);
     return stored === true;
+  };
+  const setSkipTrustPrompts = async (skip: boolean) => {
+    if (skip) await bb.storage.kv.set(SKIP_TRUST_PROMPTS_KEY, true);
+    else await bb.storage.kv.delete(SKIP_TRUST_PROMPTS_KEY);
   };
   const comments = createComments({ bb, store, github, models, loadPr });
   const analysis = createAnalysis({
@@ -115,15 +119,16 @@ export default async function plugin(bb: BbPluginApi) {
       }
     }
     const fix = await fixDiffComments(bb, pr, threads, tags, scope);
-    // The agent is already running, so a failed resolve (e.g. a token without write access) only leaves the thread open.
-    await Promise.allSettled(
+    // The agent is already running, so a failed resolve only leaves the thread open, and the user is told why.
+    const results = await Promise.allSettled(
       threads.map((thread) =>
         comments.setThreadResolved(pr.ref, thread.id, true, thread.comments.map((comment) => comment.databaseId)),
       ),
     );
     invalidate(pr.ref);
     comments.publish(pr.ref);
-    return fix;
+    const failed = results.find((result) => result.status === "rejected");
+    return { ...fix, resolveError: failed ? String(failed.reason.message ?? failed.reason) : null };
   }
 
   bb.rpc.register(rpcContract, {
@@ -269,25 +274,47 @@ export default async function plugin(bb: BbPluginApi) {
       } catch (error) {
         identityError = error instanceof Error ? error.message : String(error);
       }
-      const [analysisModel, taggingModel, pickerSeed, skipTrust] = await Promise.all([
+      const [analysis, tagging, pickerSeed, skipTrust, values] = await Promise.all([
         models.selected("analysis"),
         models.selected("tagging"),
         models.pickerSeed().catch(() => null),
         skipTrustPrompts(),
+        settings.get(),
       ]);
-      return { identity, identityError, models: { analysis: analysisModel, tagging: taggingModel }, pickerSeed, skipTrustPrompts: skipTrust };
+      const { githubToken, notionProjectProperty, ticketUrlPattern } = values;
+      return {
+        identity,
+        identityError,
+        pickerSeed,
+        // The token itself never goes to the app.
+        saved: { analysis, tagging, skipTrustPrompts: skipTrust, notionProjectProperty, ticketUrlPattern, tokenSet: Boolean(githubToken) },
+      };
     },
     async "settings.getSkipTrustPrompts"() {
       const skip = await skipTrustPrompts();
       return { skipTrustPrompts: skip };
     },
     async "settings.setSkipTrustPrompts"({ skip }) {
-      if (skip) await bb.storage.kv.set(SKIP_TRUST_PROMPTS_KEY, true);
-      else await bb.storage.kv.delete(SKIP_TRUST_PROMPTS_KEY);
+      await setSkipTrustPrompts(skip);
       return { ok: true };
     },
-    async "settings.setModel"({ purpose, selection }) {
-      await models.select(purpose, selection);
+    async "settings.save"({ analysis, tagging, skipTrustPrompts, ...fields }) {
+      if (analysis !== undefined) {
+        await models.select("analysis", analysis);
+      }
+
+      if (tagging !== undefined) {
+        await models.select("tagging", tagging);
+      }
+
+      if (skipTrustPrompts !== undefined) {
+        await setSkipTrustPrompts(skipTrustPrompts);
+      }
+
+      // Last, because it tells open settings pages to refetch. A blank field goes back to its default.
+      await settings.experimental_set(
+        Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value?.trim() || null])),
+      );
       return { ok: true };
     },
   });

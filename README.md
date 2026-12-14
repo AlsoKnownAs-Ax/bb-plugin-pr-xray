@@ -29,7 +29,7 @@ Open it with the command palette (**PR X-ray: Review a pull request**; bind a sh
 
 You only need this if you don't use the `gh` CLI, or want PR X-ray limited to certain repositories.
 
-1. Open [the new token form](https://github.com/settings/personal-access-tokens/new?name=PR+X-ray&description=Used+by+the+PR+X-ray+bb+plugin&contents=read&pull_requests=write), which fills in the name and permissions below. To get there by hand, go to GitHub **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+1. Open [the new token form](https://github.com/settings/personal-access-tokens/new?name=PR+X-ray&description=Used+by+the+PR+X-ray+bb+plugin&contents=write&pull_requests=write), which fills in the name and permissions below. To get there by hand, go to GitHub **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
 2. Under **Expiration**, pick a date. You'll need a new token when it expires.
 3. Under **Resource owner**, choose the user or organization that owns the repositories you review.
 4. Under **Repository access**, choose **Only select repositories** and pick them.
@@ -38,10 +38,12 @@ You only need this if you don't use the `gh` CLI, or want PR X-ray limited to ce
    | Repository permission | Access | Used for |
    |---|---|---|
    | Pull requests | Read and write | Reading PRs, posting and editing comments, submitting reviews |
-   | Contents | Read | Showing full files |
+   | Contents | Read and write | Showing full files, and resolving review threads |
+
+   GitHub only lets a token resolve review threads with *Contents: write*. PR X-ray never changes files with it. With *Contents: read* everything else still works, but threads stay open.
 
    GitHub adds *Metadata: read* itself. PR X-ray doesn't need any other permission.
-6. In bb, paste it under **Settings → Plugins → PR X-ray → GitHub token**. The page should then say *Connected as* your GitHub username.
+6. In bb, paste it under **Settings → Plugins → PR X-ray → GitHub token** and click **Save**. The page should then say *Connected as* your GitHub username.
 
 If the resource owner is an organization that requires approval, the token only reads public resources until an admin approves it.
 

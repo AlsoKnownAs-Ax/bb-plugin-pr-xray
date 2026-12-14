@@ -22,6 +22,21 @@ describe("hunk fingerprints", () => {
   });
 });
 
+describe("resolving a thread", () => {
+  const refuse = (message: string) =>
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ errors: [{ message }] }), { status: 200 })));
+
+  it("names the missing permission when GitHub refuses the token", async () => {
+    refuse("Resource not accessible by personal access token");
+    await expect(createGithub(async () => "token").setThreadResolved("t", true)).rejects.toThrow("Contents: read & write");
+  });
+
+  it("passes on any other error", async () => {
+    refuse("Could not resolve to a node");
+    await expect(createGithub(async () => "token").setThreadResolved("t", true)).rejects.toThrow("Could not resolve to a node");
+  });
+});
+
 describe("reading a review's comments", () => {
   it("reads every page, not only the first 100", async () => {
     const page = (size: number) => Array.from({ length: size }, (_, id) => ({ id }));
