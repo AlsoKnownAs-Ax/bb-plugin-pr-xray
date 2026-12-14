@@ -43,7 +43,7 @@ You only need this if you don't use the `gh` CLI, or want PR X-ray limited to ce
    GitHub only lets a token resolve review threads with *Contents: write*. PR X-ray never changes files with it. With *Contents: read* everything else still works, but threads stay open.
 
    GitHub adds *Metadata: read* itself. PR X-ray doesn't need any other permission.
-6. In bb, paste it under **Settings → Plugins → PR X-ray → GitHub token**. The page should then say *Connected as* your GitHub username.
+6. In bb, paste it under **Settings → Plugins → PR X-ray → GitHub token** and click **Save**. The page should then say *Connected as* your GitHub username.
 
 If the resource owner is an organization that requires approval, the token only reads public resources until an admin approves it.
 

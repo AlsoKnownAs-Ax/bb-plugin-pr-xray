@@ -31,7 +31,6 @@ export default definePluginApp((app) => {
   });
   app.slots.settingsSection({
     id: "analysis",
-    title: "Connection and model",
     component: SettingsSection,
   });
 });

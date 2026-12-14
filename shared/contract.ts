@@ -6,7 +6,6 @@ import {
   commentTagSchema,
   draftCommentSchema,
   fixScopeSchema,
-  modelPurposeSchema,
   modelSelectionSchema,
   pendingCommentSchema,
   prDetailsSchema,
@@ -33,6 +32,18 @@ export const reviewGetOutputSchema = z.object({
 export type ReviewGet = z.infer<typeof reviewGetOutputSchema>;
 
 const ok = z.object({ ok: z.boolean() });
+const settingsValuesSchema = z.object({
+  analysis: modelSelectionSchema.nullable(),
+  tagging: modelSelectionSchema.nullable(),
+  skipTrustPrompts: z.boolean(),
+  notionProjectProperty: z.string(),
+  ticketUrlPattern: z.string(),
+});
+/** Only what changed. A null token removes it. */
+const settingsChangesSchema = settingsValuesSchema.extend({ githubToken: z.string().nullable() }).partial();
+export type SettingsChanges = z.infer<typeof settingsChangesSchema>;
+export type SavedSettings = z.infer<typeof settingsValuesSchema> & { tokenSet: boolean };
+
 const threadOut = z.object({ threadId: z.string(), resolveError: z.string().nullable() });
 
 export const rpcContract = defineRpcContract({
@@ -156,9 +167,8 @@ export const rpcContract = defineRpcContract({
     output: z.object({
       identity: z.object({ login: z.string(), source: z.enum(["token", "gh"]) }).nullable(),
       identityError: z.string().nullable(),
-      models: z.object({ analysis: modelSelectionSchema.nullable(), tagging: modelSelectionSchema.nullable() }),
       pickerSeed: modelSelectionSchema.nullable(),
-      skipTrustPrompts: z.boolean(),
+      saved: settingsValuesSchema.extend({ tokenSet: z.boolean() }),
     }),
   },
   "settings.getSkipTrustPrompts": {
@@ -169,8 +179,8 @@ export const rpcContract = defineRpcContract({
     input: z.object({ skip: z.boolean() }),
     output: ok,
   },
-  "settings.setModel": {
-    input: z.object({ purpose: modelPurposeSchema, selection: modelSelectionSchema.nullable() }),
+  "settings.save": {
+    input: settingsChangesSchema,
     output: ok,
   },
 });
