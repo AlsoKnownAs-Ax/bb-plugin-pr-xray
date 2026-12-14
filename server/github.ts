@@ -285,7 +285,18 @@ export function createGithub(getSettingsToken: () => Promise<string | undefined>
     const mutation = resolved
       ? `mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { id } } }`
       : `mutation($id: ID!) { unresolveReviewThread(input: {threadId: $id}) { thread { id } } }`;
-    await graphql(mutation, { id: threadId });
+    try {
+      await graphql(mutation, { id: threadId });
+    } catch (error) {
+      if (error instanceof GithubError && error.message.includes("Resource not accessible by personal access token")) {
+        throw new GithubError(
+          "Your GitHub token can't resolve threads. GitHub also needs Contents: read & write for that, and access to this repository. Edit the token on GitHub, then try again.",
+          403,
+        );
+      }
+
+      throw error;
+    }
   }
 
   async function fileContent(ref: PrRef, path: string, sha: string): Promise<string | null> {

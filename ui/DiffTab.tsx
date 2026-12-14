@@ -392,11 +392,14 @@ export function DiffTab({
   const fixComments = async (scope: FixScope) => {
     if (!(await (scope === "mine" ? confirmAgent("fix") : confirmOthersComments()))) return;
     try {
-      const { threadId } = await rpc.call("fix.allDiff", { ref: pr.ref, scope });
+      const { threadId, resolveError } = await rpc.call("fix.allDiff", { ref: pr.ref, scope });
       // Stay on the review; the fix runs in the background.
       toast.success(scope === "mine" ? "Started a thread to fix your open comments" : "Started a thread to fix all open comments", {
         action: { label: "Open", onClick: () => navigate.toThread(threadId) },
       });
+      if (resolveError) {
+        toast.error(`Some comment threads stay open. ${resolveError}`);
+      }
     } catch (error) {
       toast.error(errorMessage(error));
     }

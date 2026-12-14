@@ -33,7 +33,7 @@ export const reviewGetOutputSchema = z.object({
 export type ReviewGet = z.infer<typeof reviewGetOutputSchema>;
 
 const ok = z.object({ ok: z.boolean() });
-const threadOut = z.object({ threadId: z.string() });
+const threadOut = z.object({ threadId: z.string(), resolveError: z.string().nullable() });
 
 export const rpcContract = defineRpcContract({
   "review.get": {

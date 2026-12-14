@@ -27,7 +27,7 @@ export default async function plugin(bb: BbPluginApi) {
       type: "string",
       label: "GitHub token",
       description:
-        "Fine-grained token with Pull requests: read & write and Contents: read. Leave empty to use your gh login.",
+        "Fine-grained token with Pull requests: read & write and Contents: read & write (GitHub needs it to resolve threads). Leave empty to use your gh login.",
       secret: true,
     },
     notionProjectProperty: {
@@ -115,15 +115,16 @@ export default async function plugin(bb: BbPluginApi) {
       }
     }
     const fix = await fixDiffComments(bb, pr, threads, tags, scope);
-    // The agent is already running, so a failed resolve (e.g. a token without write access) only leaves the thread open.
-    await Promise.allSettled(
+    // The agent is already running, so a failed resolve only leaves the thread open, and the user is told why.
+    const results = await Promise.allSettled(
       threads.map((thread) =>
         comments.setThreadResolved(pr.ref, thread.id, true, thread.comments.map((comment) => comment.databaseId)),
       ),
     );
     invalidate(pr.ref);
     comments.publish(pr.ref);
-    return fix;
+    const failed = results.find((result) => result.status === "rejected");
+    return { ...fix, resolveError: failed ? String(failed.reason.message ?? failed.reason) : null };
   }
 
   bb.rpc.register(rpcContract, {

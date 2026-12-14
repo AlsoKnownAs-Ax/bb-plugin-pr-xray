@@ -230,9 +230,12 @@ export function ThreadView({
     if (!(await (scope === "mine" ? confirmAgent("fix") : confirmOthersComments()))) return;
     setBusy(true);
     try {
-      const { threadId } = await rpc.call("fix.thread", { ref: prRef, threadId: thread.id, scope });
+      const { threadId, resolveError } = await rpc.call("fix.thread", { ref: prRef, threadId: thread.id, scope });
       // Stay on the review; the fix runs in the background.
       toast.success("Started a fix thread", { action: { label: "Open", onClick: () => navigate.toThread(threadId) } });
+      if (resolveError) {
+        toast.error(`The comment thread stays open. ${resolveError}`);
+      }
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {

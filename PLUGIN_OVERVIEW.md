@@ -13,7 +13,7 @@ Use the command palette or the PR X-ray page in the nav rail, ask any agent to "
 
 ## Requirements
 
-- A GitHub login through `gh`, or a fine-grained token with Pull requests read and write, and Contents read. [The README shows how to create one](https://github.com/AlsoKnownAs-Ax/bb-plugin-pr-xray#create-a-github-token).
+- A GitHub login through `gh`, or a fine-grained token with Pull requests and Contents read and write (GitHub needs Contents write to resolve threads). [The README shows how to create one](https://github.com/AlsoKnownAs-Ax/bb-plugin-pr-xray#create-a-github-token).
 - An agent provider in bb. Analysis, chat and tagging use your provider's quota.
 - Optional: Notion connected to that provider, so the analysis can read the ticket linked in the PR description.
 
