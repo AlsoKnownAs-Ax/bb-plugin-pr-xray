@@ -1,101 +1,25 @@
-// GitHub-style comment UI: threads, the composer, pending drafts and tags.
+// GitHub-style comment UI: threads, the composer, and pending drafts.
 import { useState, type KeyboardEvent } from "react";
 import { experimental_VoiceInputTextarea as VoiceInputTextarea, useBbNavigate } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
 import { TEXTAREA_CLASS } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { isViewer } from "../shared/fix-scope";
-import { COMMENT_TAGS } from "../shared/tags";
 import type {
-  CommentTag,
   FixScope,
   PendingComment,
   PrRef,
   ReviewThread,
-  StoredComment,
 } from "../shared/schema";
 import { useAgentConfirmContext } from "./agent-confirm";
 import { AgentDeclined } from "./agent-trust";
 import { SafeMarkdown } from "./SafeMarkdown";
 import { errorMessage, type Rpc } from "./useReview";
 
+// Left in GitHub comments by older versions that had tags.
 const MARKER = /\n*<!-- pr-xray: tag=[a-z-]+ -->\s*$/u;
-
-export function TagChip({
-  tag,
-  onChange,
-  onAutoTag,
-  className,
-}: {
-  tag: CommentTag | null;
-  onChange?: (tag: CommentTag) => void;
-  /** Asks the tagging model to pick the tag; resolves once it has. */
-  onAutoTag?: () => Promise<unknown>;
-  className?: string;
-}) {
-  const [autoTagging, setAutoTagging] = useState(false);
-  const chip = (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground",
-        onChange && "cursor-pointer hover:bg-state-hover hover:text-foreground",
-        className,
-      )}
-    >
-      {tag ?? (autoTagging ? "tagging…" : "add tag")}
-    </span>
-  );
-  if (!onChange) return chip;
-  const aiButton =
-    onAutoTag && tag === null ? (
-      <button
-        type="button"
-        disabled={autoTagging}
-        className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-state-hover hover:text-foreground disabled:opacity-50"
-        onClick={() => {
-          setAutoTagging(true);
-          onAutoTag()
-            .catch((error: unknown) => toast.error(errorMessage(error)))
-            .finally(() => setAutoTagging(false));
-        }}
-      >
-        <Icon name="Sparkles" fallback="Bot" className="size-3" />
-        AI tag
-      </button>
-    ) : null;
-  const menu = (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Change tag">
-          {chip}
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        {COMMENT_TAGS.map((candidate) => (
-          <DropdownMenuItem key={candidate} onSelect={() => onChange(candidate)}>
-            {candidate === tag ? <Icon name="Check" className="size-3.5" /> : <span className="size-3.5" />}
-            {candidate}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-  if (!aiButton) return menu;
-  return (
-    <span className={cn("inline-flex items-center gap-1", className)}>
-      {menu}
-      {aiButton}
-    </span>
-  );
-}
 
 export function Composer({
   placeholder,
@@ -192,13 +116,11 @@ export function ThreadView({
   prRef,
   thread,
   viewer,
-  storedByGithubId,
 }: {
   rpc: Rpc;
   prRef: PrRef;
   thread: ReviewThread;
   viewer: string;
-  storedByGithubId: Map<number, StoredComment>;
 }) {
   const navigate = useBbNavigate();
   const settled = thread.isOutdated || thread.isResolved;
@@ -273,7 +195,6 @@ export function ThreadView({
       {collapsed ? null : (
         <div className="space-y-3 px-3 py-3">
           {thread.comments.map((comment) => {
-            const stored = storedByGithubId.get(comment.databaseId);
             const isViewerComment = isViewer(comment.author, viewer);
             const isEditing = editingCommentId === comment.id;
             return (
@@ -283,17 +204,6 @@ export function ThreadView({
                   <a href={comment.url} target="_blank" rel="noreferrer" className="hover:underline">
                     {new Date(comment.createdAt).toLocaleString()}
                   </a>
-                  {stored ? (
-                    <TagChip
-                      tag={stored.tag}
-                      onChange={(tag) => {
-                        rpc.call("comment.setTag", { commentId: stored.id, tag }).catch((error: unknown) =>
-                          toast.error(errorMessage(error)),
-                        );
-                      }}
-                      onAutoTag={() => rpc.call("comment.autoTag", { commentId: stored.id })}
-                    />
-                  ) : null}
                   {isViewerComment && !isEditing ? (
                     <Button
                       size="sm"

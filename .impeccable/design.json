@@ -77,14 +77,6 @@
       "css": ".ds-input { width: 100%; height: 36px; padding: 4px 12px; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px); background: transparent; color: var(--foreground); font: 400 0.8125rem var(--font-sans); transition: border-color 150ms; } .ds-input::placeholder { color: var(--muted-foreground); } .ds-input:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--ring); }"
     },
     {
-      "name": "Tag Chip",
-      "kind": "chip",
-      "refersTo": "tag-chip",
-      "description": "Retro tag on a comment; clickable to change.",
-      "html": "<button class=\"ds-chip\">missing-test</button>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 9999px; background: transparent; color: var(--muted-foreground); font: 500 11px var(--font-sans); cursor: pointer; } .ds-chip:hover { background: var(--state-hover); color: var(--foreground); } .ds-chip:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--ring); }"
-    },
-    {
       "name": "Attention Pill",
       "kind": "chip",
       "refersTo": "attention-pill",

@@ -264,7 +264,7 @@ export function createChat(deps: {
     try {
       await writeContext(ref, tempDir);
       const pr = await deps.loadPr(ref);
-      const selection = spawnModelArgs(await models.selected("analysis"));
+      const selection = spawnModelArgs(await models.selected());
       const { thread } = await spawnPrWorker(bb, pr, tempDir, (hasRepo) => ({
         prompt: question,
         title: `Ask PR X-ray: ${ref.owner}/${ref.repo}#${ref.number}`,

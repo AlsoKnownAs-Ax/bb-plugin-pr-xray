@@ -7,7 +7,6 @@ import {
   draftCommentSchema,
   type AnalysisRecord,
   type AnalysisResult,
-  type CommentTag,
   type DraftComment,
   type PendingComment,
   type PrRef,
@@ -53,7 +52,6 @@ interface CommentRow {
   number: number;
   head_sha: string;
   body: string;
-  tag: string | null;
   status: "open" | "resolved" | "outdated";
   github_comment_id: number | null;
   github_url: string | null;
@@ -99,7 +97,6 @@ function toComment(row: CommentRow): StoredComment {
     ref: { owner: row.owner, repo: row.repo, number: row.number },
     headSha: row.head_sha,
     body: row.body,
-    tag: row.tag as CommentTag | null,
     status: row.status,
     githubCommentId: row.github_comment_id,
     githubUrl: row.github_url,
@@ -359,17 +356,16 @@ export function createStore(bb: BbPluginApi) {
 
     // ---- stored comments ----
     insertComment(
-      input: Omit<StoredComment, "id" | "createdAt" | "updatedAt" | "tag" | "status"> & {
-        tag?: CommentTag | null;
+      input: Omit<StoredComment, "id" | "createdAt" | "updatedAt" | "status"> & {
         status?: StoredComment["status"];
       },
     ): StoredComment {
       const id = `cm_${randomUUID().slice(0, 12)}`;
       const at = now();
       db.prepare(
-        `INSERT INTO comments (id, source, key, owner, repo, number, head_sha, body, tag, status,
+        `INSERT INTO comments (id, source, key, owner, repo, number, head_sha, body, status,
            github_comment_id, github_url, path, line, analysis_id, diagram_id, node_id, node_label, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         id,
         input.source,
@@ -379,7 +375,6 @@ export function createStore(bb: BbPluginApi) {
         input.ref.number,
         input.headSha,
         input.body,
-        input.tag ?? null,
         input.status ?? "open",
         input.githubCommentId,
         input.githubUrl,
@@ -421,7 +416,6 @@ export function createStore(bb: BbPluginApi) {
       since?: string;
       repo?: string;
       source?: "diff" | "diagram";
-      tag?: string;
       limit: number;
     }): StoredComment[] {
       const clauses: string[] = [];
@@ -439,10 +433,6 @@ export function createStore(bb: BbPluginApi) {
         clauses.push("source = ?");
         params.push(filter.source);
       }
-      if (filter.tag) {
-        clauses.push("tag = ?");
-        params.push(filter.tag);
-      }
       const where = clauses.length === 0 ? "" : `WHERE ${clauses.join(" AND ")}`;
       const rows = db
         .prepare(`SELECT * FROM comments ${where} ORDER BY created_at DESC LIMIT ?`)
@@ -450,11 +440,10 @@ export function createStore(bb: BbPluginApi) {
       return rows.map(toComment);
     },
 
-    updateComment(id: string, patch: Partial<Pick<StoredComment, "tag" | "status" | "body">>) {
+    updateComment(id: string, patch: Partial<Pick<StoredComment, "status" | "body">>) {
       const current = this.comment(id);
       if (current === null) return null;
-      db.prepare(`UPDATE comments SET tag = ?, status = ?, body = ?, updated_at = ? WHERE id = ?`).run(
-        patch.tag === undefined ? current.tag : patch.tag,
+      db.prepare(`UPDATE comments SET status = ?, body = ?, updated_at = ? WHERE id = ?`).run(
         patch.status ?? current.status,
         patch.body ?? current.body,
         now(),

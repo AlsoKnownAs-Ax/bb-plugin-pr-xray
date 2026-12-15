@@ -1,22 +1,19 @@
 // Which model runs PR X-ray's agents. Nothing is selected by default: the spawn
 // then carries no model, so bb applies the user's own defaults.
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { modelSelectionSchema, type ModelPurpose, type ModelSelection } from "../shared/schema";
+import { modelSelectionSchema, type ModelSelection } from "../shared/schema";
 
-const STORAGE_KEYS: Record<ModelPurpose, string> = {
-  analysis: "modelSelection",
-  tagging: "taggingModelSelection",
-};
+const STORAGE_KEY = "modelSelection";
 
 export function createModels(bb: BbPluginApi) {
-  async function selected(purpose: ModelPurpose): Promise<ModelSelection | null> {
-    const parsed = modelSelectionSchema.safeParse(await bb.storage.kv.get(STORAGE_KEYS[purpose]));
+  async function selected(): Promise<ModelSelection | null> {
+    const parsed = modelSelectionSchema.safeParse(await bb.storage.kv.get(STORAGE_KEY));
     return parsed.success ? parsed.data : null;
   }
 
-  async function select(purpose: ModelPurpose, selection: ModelSelection | null) {
-    if (selection === null) await bb.storage.kv.delete(STORAGE_KEYS[purpose]);
-    else await bb.storage.kv.set(STORAGE_KEYS[purpose], selection);
+  async function select(selection: ModelSelection | null) {
+    if (selection === null) await bb.storage.kv.delete(STORAGE_KEY);
+    else await bb.storage.kv.set(STORAGE_KEY, selection);
   }
 
   /** A valid starting value for the model picker, for when the user first overrides bb's default. */

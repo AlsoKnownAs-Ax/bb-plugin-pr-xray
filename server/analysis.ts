@@ -359,7 +359,7 @@ export function createAnalysis(deps: {
       const diffPath = join(dir, `${analysisId}.diff`);
       await writeFile(diffPath, annotatedDiff(pr), "utf8");
 
-      const selection = await models.selected("analysis");
+      const selection = await models.selected();
       const { thread: worker, hasRepo } = await spawnPrWorker(bb, pr, dir, (workerHasRepo) => ({
         prompt: workerPrompt({ pr, diffPath, ticketUrl, settings, hasRepo: workerHasRepo }),
         title: `PR X-ray: ${ref.owner}/${ref.repo}#${ref.number}`,

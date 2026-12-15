@@ -1,10 +1,10 @@
 // The Code panel: the hunks behind what Explain points at, with the Diff tab's
 // line comments and ask-in-chat.
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import type { CodeSubject } from "./code-panel";
-import { byGithubId, HunkDiff, type DraftTarget } from "./DiffTab";
+import { HunkDiff, type DraftTarget } from "./DiffTab";
 import type { ReviewGet, Rpc } from "./useReview";
 
 export function CodePanel({
@@ -22,7 +22,6 @@ export function CodePanel({
   onOpenFile: (path: string) => void;
   onCollapse: () => void;
 }) {
-  const storedByGithubId = useMemo(() => byGithubId(data.comments), [data.comments]);
   const [draft, setDraft] = useState<DraftTarget | null>(null);
   return (
     <>
@@ -63,7 +62,6 @@ export function CodePanel({
                 setDraft={setDraft}
                 active={false}
                 onActivate={() => {}}
-                storedByGithubId={storedByGithubId}
                 onAskChat={onAskChat}
                 wrap={false}
               />

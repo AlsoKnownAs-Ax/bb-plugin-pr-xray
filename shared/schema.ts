@@ -5,12 +5,6 @@ import { GraphDoc } from "@coldtea/pr-lens-schema";
 import type { RenderAtlas } from "@coldtea/pr-lens-renderer";
 import { z } from "zod";
 
-import { COMMENT_TAGS } from "./tags";
-
-export { COMMENT_TAGS };
-export const commentTagSchema = z.enum(COMMENT_TAGS);
-export type CommentTag = z.infer<typeof commentTagSchema>;
-
 export const prRefSchema = z.object({
   owner: z.string().min(1),
   repo: z.string().min(1),
@@ -196,7 +190,6 @@ export const storedCommentSchema = z.object({
   ref: prRefSchema,
   headSha: z.string(),
   body: z.string(),
-  tag: commentTagSchema.nullable(),
   status: z.enum(["open", "resolved", "outdated"]),
   // Diff comments
   githubCommentId: z.number().nullable(),
@@ -223,9 +216,6 @@ export const modelSelectionSchema = z.object({
   serviceTier: z.string().optional(),
 });
 export type ModelSelection = z.infer<typeof modelSelectionSchema>;
-
-export const modelPurposeSchema = z.enum(["analysis", "tagging"]);
-export type ModelPurpose = z.infer<typeof modelPurposeSchema>;
 
 export const reviewSummarySchema = z.object({
   ref: prRefSchema,

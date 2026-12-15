@@ -3,7 +3,6 @@ import { defineRpcContract } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import {
   analysisRecordSchema,
-  commentTagSchema,
   draftCommentSchema,
   fixScopeSchema,
   modelSelectionSchema,
@@ -11,7 +10,6 @@ import {
   prDetailsSchema,
   prRefSchema,
   reviewSummarySchema,
-  storedCommentSchema,
 } from "./schema";
 
 export const reviewGetOutputSchema = z.object({
@@ -25,7 +23,6 @@ export const reviewGetOutputSchema = z.object({
   /** Files you had viewed whose hunks changed since. */
   changedSinceViewed: z.array(z.string()),
   pending: z.array(pendingCommentSchema),
-  comments: z.array(storedCommentSchema),
   ticketUrl: z.string().nullable(),
   ticketOverridden: z.boolean(),
 });
@@ -34,7 +31,6 @@ export type ReviewGet = z.infer<typeof reviewGetOutputSchema>;
 const ok = z.object({ ok: z.boolean() });
 const settingsValuesSchema = z.object({
   analysis: modelSelectionSchema.nullable(),
-  tagging: modelSelectionSchema.nullable(),
   skipTrustPrompts: z.boolean(),
   notionProjectProperty: z.string(),
   ticketUrlPattern: z.string(),
@@ -132,14 +128,6 @@ export const rpcContract = defineRpcContract({
       resolved: z.boolean(),
       commentDatabaseIds: z.array(z.number()),
     }),
-    output: ok,
-  },
-  "comment.setTag": {
-    input: z.object({ commentId: z.string(), tag: commentTagSchema }),
-    output: ok,
-  },
-  "comment.autoTag": {
-    input: z.object({ commentId: z.string() }),
     output: ok,
   },
   "fix.thread": {

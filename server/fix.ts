@@ -61,16 +61,12 @@ export async function fixDiffComments(
   bb: BbPluginApi,
   pr: PrDetails,
   threads: ReviewThread[],
-  tags: Map<number, string>,
   scope: FixScope,
 ): Promise<FixThread> {
   const items = threads.map((thread, index) => {
     const range = thread.startLine && thread.startLine !== thread.line ? `${thread.startLine}-${thread.line}` : `${thread.line}`;
     const conversation = thread.comments
-      .map((comment) => {
-        const tag = tags.get(comment.databaseId);
-        return `**@${comment.author}**${tag ? ` [${tag}]` : ""}:\n${quote(stripMarker(comment.body))}`;
-      })
+      .map((comment) => `**@${comment.author}**:\n${quote(stripMarker(comment.body))}`)
       .join("\n\n");
     return `### ${index + 1}. \`${thread.path}\` line ${range} (${thread.side === "LEFT" ? "old" : "new"} side)\n${conversation}`;
   });
