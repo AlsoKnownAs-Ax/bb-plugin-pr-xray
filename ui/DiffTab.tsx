@@ -19,7 +19,7 @@ import { TEXTAREA_CLASS } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { threadsToFix } from "../shared/fix-scope";
 import { SafeMarkdown } from "./SafeMarkdown";
-import type { DraftComment, FixScope, Hunk, PendingComment, PrFile, ReviewGroup, ReviewThread, StoredComment } from "../shared/schema";
+import type { DraftComment, FixScope, Hunk, PendingComment, PrFile, ReviewGroup, ReviewThread } from "../shared/schema";
 import { useAgentConfirmContext } from "./agent-confirm";
 import { Composer, PendingView, ThreadView } from "./comments";
 import { FixCommentsButton } from "./FixCommentsButton";
@@ -58,13 +58,6 @@ const fileKey = (groupId: string, path: string) => `file:${groupId}:${path}`;
 
 const toSide = (side: SelectedLineRange["side"]): "LEFT" | "RIGHT" => (side === "deletions" ? "LEFT" : "RIGHT");
 const toAnnotationSide = (side: "LEFT" | "RIGHT") => (side === "LEFT" ? "deletions" : "additions");
-
-/** Stored comments by their GitHub id, to show tags on GitHub threads. */
-export function byGithubId(comments: StoredComment[]): Map<number, StoredComment> {
-  const map = new Map<number, StoredComment>();
-  for (const comment of comments) if (comment.githubCommentId !== null) map.set(comment.githubCommentId, comment);
-  return map;
-}
 
 function draftToComment(target: DraftTarget, body: string): DraftComment {
   const side = toSide(target.range.endSide ?? target.range.side);
@@ -115,7 +108,6 @@ export function DiffTab({
   const navigate = useBbNavigate();
   const hunks = useMemo(() => new Map(pr.hunks.map((hunk) => [hunk.id, hunk])), [pr.hunks]);
   const files = useMemo(() => new Map(pr.files.map((file) => [file.index, file])), [pr.files]);
-  const storedByGithubId = useMemo(() => byGithubId(data.comments), [data.comments]);
   const [draft, setDraft] = useState<DraftTarget | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
   const { confirmAgent, confirmOthersComments } = useAgentConfirmContext();
@@ -570,7 +562,6 @@ export function DiffTab({
                   setDraft={setDraft}
                   activeHunk={activeHunk}
                   setActiveHunk={setActiveHunk}
-                  storedByGithubId={storedByGithubId}
                   openFullFile={(file) => void openFullFile(file)}
                 />
               ) : null}
@@ -609,7 +600,7 @@ export function DiffTab({
                   <div className="font-mono text-xs text-muted-foreground">
                     {thread.path}:{thread.line ?? "?"}
                   </div>
-                  <ThreadView rpc={rpc} prRef={pr.ref} thread={thread} viewer={pr.viewer} storedByGithubId={storedByGithubId} />
+                  <ThreadView rpc={rpc} prRef={pr.ref} thread={thread} viewer={pr.viewer} />
                 </div>
               ))}
             </section>
@@ -660,7 +651,6 @@ function GroupHunks({
   setDraft,
   activeHunk,
   setActiveHunk,
-  storedByGithubId,
   openFullFile,
   isFileViewed,
   isFileUpdated,
@@ -685,7 +675,6 @@ function GroupHunks({
   setDraft: (draft: DraftTarget | null) => void;
   activeHunk: string | null;
   setActiveHunk: (id: string) => void;
-  storedByGithubId: Map<number, StoredComment>;
   openFullFile: (file: PrFile) => void;
 }) {
   // Hunks of this group, kept together per file in diff order.
@@ -781,7 +770,6 @@ function GroupHunks({
                   setDraft={setDraft}
                   active={activeHunk === hunk.id}
                   onActivate={() => setActiveHunk(hunk.id)}
-                  storedByGithubId={storedByGithubId}
                   onAskChat={onAskChat}
                 />
               ))}
@@ -890,7 +878,6 @@ export function HunkDiff({
   setDraft,
   active,
   onActivate,
-  storedByGithubId,
   onAskChat,
   wrap = true,
 }: {
@@ -906,7 +893,6 @@ export function HunkDiff({
   setDraft: (draft: DraftTarget | null) => void;
   active: boolean;
   onActivate: () => void;
-  storedByGithubId: Map<number, StoredComment>;
 }) {
   const { pr } = data;
   const codeTheme = useCodeTheme();
@@ -972,7 +958,7 @@ export function HunkDiff({
         {annotation.metadata.map((item) => {
           if (item.kind === "thread") {
             return (
-              <ThreadView key={item.thread.id} rpc={rpc} prRef={pr.ref} thread={item.thread} viewer={pr.viewer} storedByGithubId={storedByGithubId} />
+              <ThreadView key={item.thread.id} rpc={rpc} prRef={pr.ref} thread={item.thread} viewer={pr.viewer} />
             );
           }
           if (item.kind === "pending") return <PendingView key={item.comment.id} rpc={rpc} prRef={pr.ref} comment={item.comment} />;
@@ -1024,7 +1010,7 @@ export function HunkDiff({
         })}
       </div>
     ),
-    [data.pending.length, hunk, onAskChat, pr.ref, pr.viewer, rpc, setDraft, storedByGithubId],
+    [data.pending.length, hunk, onAskChat, pr.ref, pr.viewer, rpc, setDraft],
   );
 
   const heading = hunkHeading(hunk);

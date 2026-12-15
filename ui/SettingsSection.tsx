@@ -306,14 +306,6 @@ function SettingsForm() {
           disabled={saving}
           onChange={(analysis) => edit({ analysis })}
         />
-        <ModelSetting
-          title="AI tagging model"
-          description="Used when “AI tag” categorises a comment. Your cheapest model is usually enough."
-          selection={values.tagging}
-          pickerSeed={pickerSeed}
-          disabled={saving}
-          onChange={(tagging) => edit({ tagging })}
-        />
         <div className="flex items-start justify-between gap-5">
           <div className="min-w-0 flex-1">
             <label htmlFor="skip-trust-prompts" className="block text-sm">

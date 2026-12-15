@@ -81,12 +81,6 @@ components:
     textColor: "{colors.foreground}"
     rounded: "{rounded.md}"
     padding: "4px 12px"
-  tag-chip:
-    backgroundColor: "transparent"
-    textColor: "{colors.muted-foreground}"
-    typography: "{typography.label}"
-    rounded: "{rounded.full}"
-    padding: "2px 8px"
   attention-pill:
     textColor: "{colors.warning-text}"
     rounded: "{rounded.full}"
@@ -122,7 +116,7 @@ Do:
 - Do route every "needs your attention" signal through the warning family (tint fill, 50–70% border, `warning-text`).
 - Do set repository text (paths, SHAs) in mono.
 - Do keep hover instant (`duration-0` in, 150ms out) on controls.
-Components (11): Buttons, Chips, Navigation, Primary Button, Outline Button, Ghost Button, Input, Tag Chip, Attention Pill, Open Comment Thread, Diagram Pin Target
+Components (10): Buttons, Chips, Navigation, Primary Button, Outline Button, Ghost Button, Input, Attention Pill, Open Comment Thread, Diagram Pin Target
 Map: components/ui/button.tsx
 Map: components/ui
 Full: .impeccable/design-full.md (read a section when you need its detail)

@@ -81,12 +81,6 @@ components:
     textColor: "{colors.foreground}"
     rounded: "{rounded.md}"
     padding: "4px 12px"
-  tag-chip:
-    backgroundColor: "transparent"
-    textColor: "{colors.muted-foreground}"
-    typography: "{typography.label}"
-    rounded: "{rounded.full}"
-    padding: "2px 8px"
   attention-pill:
     textColor: "{colors.warning-text}"
     rounded: "{rounded.full}"
@@ -183,7 +177,6 @@ Quiet and exact, from the bb kit (`components/ui/button.tsx`).
 - **Hover / Focus:** colors change instantly on hover in, ease 150ms out; 1px ring on `focus-visible`; 50% opacity when disabled.
 
 ### Chips
-- **Tag chip:** full-round, 1px border, 11px medium Pencil text; Touch fill when clickable.
 - **Attention pill:** full-round, amber tint fill and border, `warning-text` words. Marks "updated" files and changed-since-viewed.
 
 ### Cards / Containers

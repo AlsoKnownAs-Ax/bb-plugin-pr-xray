@@ -55,7 +55,7 @@ export default async function plugin(bb: BbPluginApi) {
     if (skip) await bb.storage.kv.set(SKIP_TRUST_PROMPTS_KEY, true);
     else await bb.storage.kv.delete(SKIP_TRUST_PROMPTS_KEY);
   };
-  const comments = createComments({ bb, store, github, models, loadPr });
+  const comments = createComments({ bb, store, github });
   const analysis = createAnalysis({
     bb,
     store,
@@ -111,14 +111,7 @@ export default async function plugin(bb: BbPluginApi) {
   }
 
   async function startFix(pr: PrDetails, threads: ReviewThread[], scope: FixScope) {
-    const tags = new Map<number, string>();
-    for (const thread of threads) {
-      for (const comment of thread.comments) {
-        const tag = store.commentByGithubId(comment.databaseId)?.tag;
-        if (tag) tags.set(comment.databaseId, tag);
-      }
-    }
-    const fix = await fixDiffComments(bb, pr, threads, tags, scope);
+    const fix = await fixDiffComments(bb, pr, threads, scope);
     // The agent is already running, so a failed resolve only leaves the thread open, and the user is told why.
     const results = await Promise.allSettled(
       threads.map((thread) =>
@@ -151,7 +144,6 @@ export default async function plugin(bb: BbPluginApi) {
         viewedHunks: viewedRows.map((row) => row.fingerprint),
         changedSinceViewed: [...new Set(viewedRows.filter((row) => !fingerprints.has(row.fingerprint)).map((row) => row.path))],
         pending: store.pendingComments(ref),
-        comments: store.commentsForPr(ref),
         ticketUrl: override ?? findTicketUrl(pr.body, values.ticketUrlPattern),
         ticketOverridden: override !== null,
       };
@@ -230,16 +222,6 @@ export default async function plugin(bb: BbPluginApi) {
       invalidate(ref);
       return { ok: true };
     },
-    async "comment.setTag"({ commentId, tag }) {
-      await comments.requireOwnDesignComment(commentId);
-      comments.setTag(commentId, tag);
-      return { ok: true };
-    },
-    async "comment.autoTag"({ commentId }) {
-      await comments.requireOwnDesignComment(commentId);
-      await comments.autoTag(commentId);
-      return { ok: true };
-    },
     async "fix.thread"({ ref, threadId, scope }) {
       const pr = await loadPr(ref, true);
       const thread = pr.threads.find((candidate) => candidate.id === threadId);
@@ -274,9 +256,8 @@ export default async function plugin(bb: BbPluginApi) {
       } catch (error) {
         identityError = error instanceof Error ? error.message : String(error);
       }
-      const [analysis, tagging, pickerSeed, skipTrust, values] = await Promise.all([
-        models.selected("analysis"),
-        models.selected("tagging"),
+      const [analysis, pickerSeed, skipTrust, values] = await Promise.all([
+        models.selected(),
         models.pickerSeed().catch(() => null),
         skipTrustPrompts(),
         settings.get(),
@@ -287,7 +268,7 @@ export default async function plugin(bb: BbPluginApi) {
         identityError,
         pickerSeed,
         // The token itself never goes to the app.
-        saved: { analysis, tagging, skipTrustPrompts: skipTrust, notionProjectProperty, ticketUrlPattern, tokenSet: Boolean(githubToken) },
+        saved: { analysis, skipTrustPrompts: skipTrust, notionProjectProperty, ticketUrlPattern, tokenSet: Boolean(githubToken) },
       };
     },
     async "settings.getSkipTrustPrompts"() {
@@ -298,13 +279,9 @@ export default async function plugin(bb: BbPluginApi) {
       await setSkipTrustPrompts(skip);
       return { ok: true };
     },
-    async "settings.save"({ analysis, tagging, skipTrustPrompts, ...fields }) {
+    async "settings.save"({ analysis, skipTrustPrompts, ...fields }) {
       if (analysis !== undefined) {
-        await models.select("analysis", analysis);
-      }
-
-      if (tagging !== undefined) {
-        await models.select("tagging", tagging);
+        await models.select(analysis);
       }
 
       if (skipTrustPrompts !== undefined) {
@@ -383,12 +360,11 @@ export default async function plugin(bb: BbPluginApi) {
           },
         }),
         comments: cliCommand({
-          summary: "List recorded review comments (diff and diagram) with tags, for retros",
+          summary: "List recorded review comments (diff and diagram), for retros",
           options: {
             since: { type: "string", description: "ISO date or duration like 30d / 12w (default 90d)" },
             repo: { type: "string", description: "Only this repository, owner/name" },
             source: { type: "enum", values: ["diff", "diagram"], description: "Only diff or diagram comments" },
-            tag: { type: "string", description: "Only this tag" },
             limit: { type: "string", description: "Maximum comments, 1-2000 (default 500)" },
             json: { type: "boolean", description: "Emit JSON" },
           },
@@ -405,7 +381,6 @@ export default async function plugin(bb: BbPluginApi) {
               since,
               ...(input.options.repo ? { repo: input.options.repo } : {}),
               ...(input.options.source ? { source: input.options.source } : {}),
-              ...(input.options.tag ? { tag: input.options.tag } : {}),
               limit,
             });
             const items = rows.map((comment) => ({
@@ -413,7 +388,6 @@ export default async function plugin(bb: BbPluginApi) {
               source: comment.source,
               repo: `${comment.ref.owner}/${comment.ref.repo}`,
               pr: comment.ref.number,
-              tag: comment.tag,
               status: comment.status,
               body: comment.body.slice(0, 4000),
               path: comment.path,
@@ -426,7 +400,7 @@ export default async function plugin(bb: BbPluginApi) {
             if (items.length === 0) return { exitCode: 0, stdout: `No comments since ${since}.` };
             const lines = items.map(
               (item) =>
-                `${item.createdAt.slice(0, 10)} ${item.repo}#${item.pr} [${item.tag ?? "untagged"}] ${item.source === "diff" ? `${item.path}:${item.line}` : `diagram: ${item.diagramNode}`} — ${item.body.split("\n")[0]!.slice(0, 120)}`,
+                `${item.createdAt.slice(0, 10)} ${item.repo}#${item.pr} ${item.source === "diff" ? `${item.path}:${item.line}` : `diagram: ${item.diagramNode}`} — ${item.body.split("\n")[0]!.slice(0, 120)}`,
             );
             return { exitCode: 0, stdout: lines.join("\n") };
           },

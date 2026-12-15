@@ -6,7 +6,7 @@ Understand a GitHub pull request before you review it:
 - **Explain tab**: a summary informed by the linked Notion ticket and its parent project, "where to look closely", and interactive PR Lens diagrams with a step-by-step walkthrough that zooms to each step. Click a node or table to leave a design comment (kept in bb only).
 - **Fix with agents**: fix one thread, fix your open review comments or all open comments (one button, with a dropdown that remembers your choice), or redesign from all diagram comments (plan first, then waits for your approval). Each start shows a toast with a link to the thread.
 - **New commits**: the page stays on the commit you are reading. A banner offers Refresh when new commits arrive, so the code never jumps. It checks about once a minute while the page is visible.
-- **Retro feed**: tag comments yourself or click “AI tag”; `bb pr-xray comments --json` exports them.
+- **Retro feed**: `bb pr-xray comments --json` exports the comments you post.
 
 ## Install
 
@@ -22,7 +22,7 @@ Open it with the command palette (**PR X-ray: Review a pull request**; bind a sh
 
 - **GitHub**: uses your `gh` login by default, so if `gh auth status` shows you're logged in, there's nothing to set up. To use a token instead, see [Create a GitHub token](#create-a-github-token).
 - **Notion**: the analysis agent reads the ticket through your agent provider's Notion connection, so Notion must be connected for the provider you analyse with. The ticket is the first link matching *Ticket URL pattern* in the PR description (default: `notion.so` / `notion.com` links), and the parent project is followed through the *Notion parent project property* relation (default `Project`).
-- **Models**: PR X-ray uses your bb default model unless you choose others under Settings → Plugins → PR X-ray. Analysis and chat share one setting, and AI tagging has its own.
+- **Models**: PR X-ray uses your bb default model unless you choose others under Settings → Plugins → PR X-ray. Analysis and chat share one setting.
 - **Repository context**: when a bb project on the same machine as bb's server has a git remote matching the PR's repository, the analysis and chat agents read a disposable copy of the PR's commit, never your own checkout. Your checkout and any agents working in it are untouched, and setup scripts from the PR branch don't run. PR X-ray deletes the copy when the agent's thread is archived. An open chat keeps its copy until you reset the chat. Fork PRs, and projects where the copy can't be made, use the diff only, and analyses show a badge saying so. Fix threads also run in a copy, so they need a bb project on that machine, and aren't available for fork PRs. Push a fix before archiving its thread, because unpushed commits go with the copy.
 
 ## Create a GitHub token
@@ -51,7 +51,7 @@ The token is only for PR X-ray's GitHub requests. A fix agent pushes with the gi
 
 ## Security
 
-**Only use agents on PRs you trust.** Analyse, chat, fix and AI tagging run agents that read PR content such as its code, description and comments. Text in a PR can try to instruct those agents. A steered agent could use your GitHub login, call PR X-ray's commands (including approving or commenting) and read local files. An image in a chat reply could also send data out, with no click needed. Viewing a diff and commenting by hand don't run agents.
+**Only use agents on PRs you trust.** Analyse, chat and fix run agents that read PR content such as its code, description and comments. Text in a PR can try to instruct those agents. A steered agent could use your GitHub login, call PR X-ray's commands (including approving or commenting) and read local files. An image in a chat reply could also send data out, with no click needed. Viewing a diff and commenting by hand don't run agents.
 
 PR titles, descriptions, diffs and branch files are untrusted, and a malicious PR can try to prompt-inject the agents that read them. Those agents run in a disposable copy of the PR's commit, or with no repository, and are told to treat PR content as data and stay off the network. That instruction is not a security boundary.
 
@@ -68,12 +68,12 @@ Comments and analysis text can't load remote images or media in PR X-ray: they s
 ```json
 { "since": "...", "count": 1, "comments": [
   { "id": "cm_…", "source": "diff|diagram", "repo": "owner/name", "pr": 123,
-    "tag": "missing-test", "status": "open|resolved|outdated", "body": "…",
+    "status": "open|resolved|outdated", "body": "…",
     "path": "src/x.ts", "line": 42, "diagramNode": null,
     "githubUrl": "https://github.com/…", "createdAt": "2026-10-23T…" } ] }
 ```
 
-Options: `--since 30d|12w|<ISO date>`, `--repo`, `--source`, `--tag`, `--limit`.
+Options: `--since 30d|12w|<ISO date>`, `--repo`, `--source`, `--limit`.
 
 ## Develop
 

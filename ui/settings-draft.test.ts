@@ -5,7 +5,6 @@ import { changedSettings, patternError } from "./settings-draft";
 const sonnet = { providerId: "claude-code", model: "sonnet", reasoningLevel: "medium" };
 const saved: SavedSettings = {
   analysis: sonnet,
-  tagging: null,
   skipTrustPrompts: true,
   notionProjectProperty: "Project",
   ticketUrlPattern: "https://.+",
@@ -22,7 +21,7 @@ describe("unsaved settings", () => {
   });
 
   it("has nothing to save once an edit is put back by hand", () => {
-    expect(changedSettings(saved, { analysis: { reasoningLevel: "medium", model: "sonnet", providerId: "claude-code" }, tagging: null, skipTrustPrompts: true })).toEqual({});
+    expect(changedSettings(saved, { analysis: { reasoningLevel: "medium", model: "sonnet", providerId: "claude-code" }, skipTrustPrompts: true })).toEqual({});
   });
 
   it.each([{ providerId: "codex" }, { model: "opus" }, { reasoningLevel: "high" }, { serviceTier: "fast" }])("notices a model change in %o", (change) => {

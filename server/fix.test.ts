@@ -52,7 +52,7 @@ afterEach(async () => {
 describe("fix threads", () => {
   it("run in a copy of the PR's commit", async () => {
     const spawn = vi.fn(async () => ({ id: "thr_1" }));
-    await expect(fixDiffComments(fakeBb(spawn), pr, threads, new Map(), "mine")).resolves.toEqual({ threadId: "thr_1" });
+    await expect(fixDiffComments(fakeBb(spawn), pr, threads, "mine")).resolves.toEqual({ threadId: "thr_1" });
     expect(spawn).toHaveBeenCalledWith(
       expect.objectContaining({
         environment: prCloneEnvironment("host_1", expect.stringMatching(/repo$/u) as unknown as string),
@@ -64,28 +64,28 @@ describe("fix threads", () => {
     const spawn = vi.fn(async () => {
       throw new Error("no such branch");
     });
-    await expect(fixDiffComments(fakeBb(spawn), pr, threads, new Map(), "mine")).rejects.toThrow("no such branch");
+    await expect(fixDiffComments(fakeBb(spawn), pr, threads, "mine")).rejects.toThrow("no such branch");
     expect(spawn).toHaveBeenCalledTimes(1);
   });
 
   it("report a copy that fails after spawn, and leave no thread behind", async () => {
     const spawn = vi.fn(async () => ({ id: "thr_1" }));
     const bb = fakeBb(spawn, undefined, { status: "error", environmentId: null });
-    await expect(fixDiffComments(bb, pr, threads, new Map(), "mine")).rejects.toThrow("copy");
+    await expect(fixDiffComments(bb, pr, threads, "mine")).rejects.toThrow("copy");
     expect(bb.sdk.threads.archive).toHaveBeenCalledWith({ threadId: "thr_1" });
   });
 
   it("are refused when no bb project holds the repository", async () => {
     const spawn = vi.fn();
     const bb = fakeBb(spawn, "https://github.com/acme/other.git");
-    await expect(fixDiffComments(bb, pr, threads, new Map(), "mine")).rejects.toThrow("bb project");
+    await expect(fixDiffComments(bb, pr, threads, "mine")).rejects.toThrow("bb project");
     expect(spawn).not.toHaveBeenCalled();
   });
 
   it("are refused for forks", async () => {
     const spawn = vi.fn();
     const forkPr = { ...pr, headInBaseRepo: false } as PrDetails;
-    await expect(fixDiffComments(fakeBb(spawn), forkPr, threads, new Map(), "mine")).rejects.toThrow("forks");
+    await expect(fixDiffComments(fakeBb(spawn), forkPr, threads, "mine")).rejects.toThrow("forks");
     expect(spawn).not.toHaveBeenCalled();
   });
 });
@@ -121,13 +121,13 @@ describe("which comments a fix agent reads", () => {
 
   it("all does not claim anything was left out", async () => {
     const spawn = vi.fn(async (_input: { prompt: string }) => ({ id: "thr_1" }));
-    await fixDiffComments(fakeBb(spawn), pr, threadsToFix(all, "ann", "all"), new Map(), "all");
+    await fixDiffComments(fakeBb(spawn), pr, threadsToFix(all, "ann", "all"), "all");
     expect(spawn.mock.calls[0]![0].prompt).not.toContain("left out");
   });
 
   it("mine never puts another person's text in the agent's prompt", async () => {
     const spawn = vi.fn(async (_input: { prompt: string }) => ({ id: "thr_1" }));
-    await fixDiffComments(fakeBb(spawn), pr, threadsToFix(all, "ann", "mine"), new Map(), "mine");
+    await fixDiffComments(fakeBb(spawn), pr, threadsToFix(all, "ann", "mine"), "mine");
     const { prompt } = spawn.mock.calls[0]![0];
     expect(prompt).toContain("left out");
     expect(prompt).toContain("rename this");

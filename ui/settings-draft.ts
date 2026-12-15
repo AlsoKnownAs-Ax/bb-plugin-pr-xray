@@ -19,10 +19,6 @@ export function changedSettings(saved: SavedSettings, edits: SettingsChanges): S
     delete changes.analysis;
   }
 
-  if (changes.tagging === undefined || sameModel(changes.tagging, saved.tagging)) {
-    delete changes.tagging;
-  }
-
   if (changes.skipTrustPrompts === undefined || changes.skipTrustPrompts === saved.skipTrustPrompts) {
     delete changes.skipTrustPrompts;
   }
